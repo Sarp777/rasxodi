@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Расходы" />
+  <title>Расходы</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, "SF Pro Display", sans-serif;
+      background: #0f0f13;
+      color: #f0f0f5;
+      min-height: 100vh;
+      max-width: 430px;
+      margin: 0 auto;
+      padding-bottom: 90px;
+    }
+
+    /* HEADER */
+    .header {
+      background: linear-gradient(160deg, #1a1a2e 0%, #16213e 100%);
+      padding: env(safe-area-inset-top, 48px) 20px 24px;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 48px);
+      border-bottom: 1px solid #ffffff10;
+    }
+    .header-label { font-size: 12px; color: #888; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+    .header-total { font-size: 42px; font-weight: 700; letter-spacing: -1px; }
+    .header-today { font-size: 13px; color: #6c6cf0; margin-top: 4px; }
+
+    /* TABS */
+    .tabs { display: flex; background: #1a1a22; border-bottom: 1px solid #ffffff08; }
+    .tab {
+      flex: 1; padding: 14px; background: none; border: none;
+      color: #555; font-size: 14px; cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .tab.active { color: #7c7cf5; font-weight: 700; border-bottom-color: #7c7cf5; }
+
+    /* FORM */
+    .section { padding: 24px 20px; }
+    .field-label { font-size: 11px; color: #666; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
+
+    .amount-wrap { position: relative; margin-bottom: 16px; }
+    .amount-input {
+      width: 100%; background: #1e1e2a; border: 1px solid #333;
+      border-radius: 14px; padding: 16px 48px 16px 20px;
+      color: #fff; font-size: 24px; font-weight: 600;
+      outline: none; font-family: inherit;
+    }
+    .amount-sign { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: #555; font-size: 20px; }
+
+    .note-input {
+      width: 100%; background: #1e1e2a; border: 1px solid #333;
+      border-radius: 14px; padding: 14px 16px;
+      color: #fff; font-size: 15px; outline: none; font-family: inherit;
+      margin-bottom: 24px;
+    }
+    .note-input::placeholder, .amount-input::placeholder { color: #333; }
+
+    /* CATEGORIES */
+    .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .cat-btn {
+      background: #1e1e2a; border: 1px solid #333;
+      border-radius: 12px; padding: 10px 8px;
+      color: #888; font-size: 12px; cursor: pointer;
+      transition: all 0.15s; font-family: inherit; text-align: center;
+    }
+    .cat-btn.active { background: #2d2d5e; border-color: #7c7cf5; color: #a0a0ff; }
+
+    /* ADD BUTTON */
+    .add-btn {
+      width: 100%; border: none; border-radius: 16px; padding: 18px;
+      color: #fff; font-size: 17px; font-weight: 700; cursor: pointer;
+      transition: all 0.3s; font-family: inherit; letter-spacing: 0.3px;
+      background: linear-gradient(135deg, #5c5cf0, #8b5cf6);
+    }
+    .add-btn.saved { background: #2d5e3e; }
+
+    /* BREAKDOWN */
+    .breakdown { margin-top: 32px; }
+    .breakdown-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .breakdown-label { font-size: 14px; color: #aaa; }
+    .breakdown-right { display: flex; align-items: center; gap: 10px; }
+    .breakdown-bar { height: 4px; background: #5c5cf0; border-radius: 2px; opacity: 0.7; }
+    .breakdown-sum { font-size: 14px; font-weight: 600; color: #ddd; min-width: 80px; text-align: right; }
+
+    /* LIST */
+    .list-header { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+    .clear-btn {
+      background: none; border: 1px solid #333; border-radius: 8px;
+      padding: 6px 12px; color: #666; font-size: 12px; cursor: pointer; font-family: inherit;
+    }
+    .expense-item {
+      background: #1a1a22; border-radius: 14px; padding: 14px 16px;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 12px;
+      border: 1px solid #ffffff08;
+    }
+    .expense-emoji { font-size: 22px; }
+    .expense-info { flex: 1; }
+    .expense-note { font-size: 14px; color: #ccc; }
+    .expense-date { font-size: 12px; color: #555; margin-top: 2px; }
+    .expense-amount { font-size: 16px; font-weight: 700; color: #e0e0ff; }
+    .remove-btn { background: none; border: none; color: #444; font-size: 20px; cursor: pointer; padding: 0 4px; }
+
+    .empty { text-align: center; color: #444; padding: 60px 0; font-size: 15px; line-height: 1.8; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Мои расходы</div>
+  <div class="header-total" id="total">0 ₽</div>
+  <div class="header-today" id="today-total">Сегодня: 0 ₽</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('add')" id="tab-add">➕ Добавить</button>
+  <button class="tab" onclick="switchTab('list')" id="tab-list">📋 История</button>
+</div>
+
+<!-- ADD VIEW -->
+<div id="view-add" class="section">
+  <div class="field-label">Сумма</div>
+  <div class="amount-wrap">
+    <input class="amount-input" type="number" inputmode="decimal" id="amount" placeholder="0" />
+    <span class="amount-sign">₽</span>
+  </div>
+
+  <div class="field-label">Категория</div>
+  <div class="cats" id="cats"></div>
+
+  <div class="field-label">Заметка (необязательно)</div>
+  <input class="note-input" type="text" id="note" placeholder="Например: кофе в Старбаксе" />
+
+  <button class="add-btn" id="add-btn" onclick="addExpense()">Добавить расход</button>
+
+  <div class="breakdown" id="breakdown" style="display:none">
+    <div class="field-label">По категориям</div>
+    <div id="breakdown-rows"></div>
+  </div>
+</div>
+
+<!-- LIST VIEW -->
+<div id="view-list" class="section" style="display:none">
+  <div class="list-header">
+    <button class="clear-btn" onclick="clearAll()">Очистить всё</button>
+  </div>
+  <div id="list-items"></div>
+</div>
+
+<script>
+  const CATEGORIES = [
+    { id: "food",          label: "🍕 Еда" },
+    { id: "transport",     label: "🚗 Транспорт" },
+    { id: "shopping",      label: "🛍 Покупки" },
+    { id: "health",        label: "💊 Здоровье" },
+    { id: "entertainment", label: "🎬 Развлечения" },
+    { id: "other",         label: "📦 Другое" },
+  ];
+
+  let selectedCat = "food";
+  let expenses = [];
+
+  // Load
+  try { expenses = JSON.parse(localStorage.getItem("expenses") || "[]"); } catch {}
+
+  function save() {
+    try { localStorage.setItem("expenses", JSON.stringify(expenses)); } catch {}
+  }
+
+  function formatDate(iso) {
+    return new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+  }
+
+  function formatNum(n) {
+    return n.toLocaleString("ru-RU");
+  }
+
+  // Render categories
+  function renderCats() {
+    document.getElementById("cats").innerHTML = CATEGORIES.map(c => `
+      <button class="cat-btn${c.id === selectedCat ? " active" : ""}" onclick="selectCat('${c.id}')">${c.label}</button>
+    `).join("");
+  }
+
+  function selectCat(id) {
+    selectedCat = id;
+    renderCats();
+  }
+
+  function updateHeader() {
+    const total = expenses.reduce((s, e) => s + e.amount, 0);
+    const todayStr = new Date().toDateString();
+    const todayTotal = expenses.filter(e => new Date(e.date).toDateString() === todayStr).reduce((s, e) => s + e.amount, 0);
+    document.getElementById("total").textContent = formatNum(total) + " ₽";
+    document.getElementById("today-total").textContent = "Сегодня: " + formatNum(todayTotal) + " ₽";
+    document.getElementById("tab-list").textContent = `📋 История (${expenses.length})`;
+  }
+
+  function renderBreakdown() {
+    const total = expenses.reduce((s, e) => s + e.amount, 0);
+    const bd = document.getElementById("breakdown");
+    const rows = document.getElementById("breakdown-rows");
+    if (!total) { bd.style.display = "none"; return; }
+    bd.style.display = "block";
+    const cats = CATEGORIES.map(c => ({
+      ...c,
+      sum: expenses.filter(e => e.category === c.id).reduce((s, e) => s + e.amount, 0)
+    })).filter(c => c.sum > 0).sort((a, b) => b.sum - a.sum);
+    rows.innerHTML = cats.map(c => `
+      <div class="breakdown-row">
+        <div class="breakdown-label">${c.label}</div>
+        <div class="breakdown-right">
+          <div class="breakdown-bar" style="width:${Math.round(c.sum/total*80)}px"></div>
+          <div class="breakdown-sum">${formatNum(c.sum)} ₽</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderList() {
+    const el = document.getElementById("list-items");
+    if (!expenses.length) {
+      el.innerHTML = '<div class="empty">Расходов пока нет.<br>Добавьте первый!</div>';
+      return;
+    }
+    el.innerHTML = expenses.map(e => {
+      const cat = CATEGORIES.find(c => c.id === e.category);
+      const emoji = cat ? cat.label.split(" ")[0] : "📦";
+      const name = e.note || (cat ? cat.label.split(" ").slice(1).join(" ") : "Другое");
+      return `
+        <div class="expense-item">
+          <div class="expense-emoji">${emoji}</div>
+          <div class="expense-info">
+            <div class="expense-note">${name}</div>
+            <div class="expense-date">${formatDate(e.date)}</div>
+          </div>
+          <div class="expense-amount">${formatNum(e.amount)} ₽</div>
+          <button class="remove-btn" onclick="removeExpense(${e.id})">×</button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function addExpense() {
+    const val = parseFloat(document.getElementById("amount").value.replace(",", "."));
+    if (!val || val <= 0) { document.getElementById("amount").focus(); return; }
+    const note = document.getElementById("note").value.trim();
+    expenses.unshift({ id: Date.now(), amount: val, note, category: selectedCat, date: new Date().toISOString() });
+    save();
+    document.getElementById("amount").value = "";
+    document.getElementById("note").value = "";
+    updateHeader();
+    renderBreakdown();
+    const btn = document.getElementById("add-btn");
+    btn.textContent = "✓ Сохранено!";
+    btn.classList.add("saved");
+    setTimeout(() => { btn.textContent = "Добавить расход"; btn.classList.remove("saved"); }, 1500);
+  }
+
+  function removeExpense(id) {
+    expenses = expenses.filter(e => e.id !== id);
+    save(); updateHeader(); renderList(); renderBreakdown();
+  }
+
+  function clearAll() {
+    if (confirm("Очистить все расходы?")) {
+      expenses = []; save(); updateHeader(); renderList(); renderBreakdown();
+    }
+  }
+
+  function switchTab(tab) {
+    document.getElementById("view-add").style.display = tab === "add" ? "block" : "none";
+    document.getElementById("view-list").style.display = tab === "list" ? "block" : "none";
+    document.getElementById("tab-add").classList.toggle("active", tab === "add");
+    document.getElementById("tab-list").classList.toggle("active", tab === "list");
+    if (tab === "list") renderList();
+  }
+
+  // Init
+  renderCats();
+  updateHeader();
+  renderBreakdown();
+</script>
+</body>
+</html>
